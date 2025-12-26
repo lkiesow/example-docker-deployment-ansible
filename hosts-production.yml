@@ -1,0 +1,6 @@
+---
+production:
+  hosts:
+    hedgedoc.example.com:
+      configure_for_firewalld: true
+      configure_for_selinux: true

@@ -1,0 +1,14 @@
+---
+
+# .ansible-lint
+exclude_paths:
+  - .cache/  # implicit unless exclude_paths is defined in config
+  - .github/
+  - venv/
+  - .roles/
+  - .collections/
+  - group_vars/production/vault.yml
+  - group_vars/testing/vault.yml
+
+skip_list:
+  - var-naming[no-role-prefix]

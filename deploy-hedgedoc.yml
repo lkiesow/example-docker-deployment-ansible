@@ -1,0 +1,87 @@
+---
+- name: Deploy HedgeDoc via Docker
+  hosts: all
+  become: true
+  roles:
+
+    # Ensure we use the correct versions of ansible roles
+    - role: lkiesow.verify_galaxy_versions
+
+    # Manage VM admin accounts
+    - role: user_setup
+
+    # Secure sshd with root login disabled
+    - role: secure_sshd
+      sshd_root_login: 'no'
+
+    # Enable system autoupdates
+    - lkiesow.dnf_autoupdate
+
+    # Install Docker
+    - elan.docker_install
+  tasks:
+
+    - name: Create service directory
+      ansible.builtin.file:
+        path: /opt/hedgedoc
+        owner: root
+        group: root
+        state: directory
+        mode: '0755'
+
+    - name: Create Caddy configuration directory
+      ansible.builtin.file:
+        path: /opt/hedgedoc/caddy
+        owner: root
+        group: root
+        state: directory
+        setype: container_file_t
+        mode: '0755'
+
+    - name: Create file upload directory
+      ansible.builtin.file:
+        path: /srv/uploads
+        owner: root
+        group: root
+        state: directory
+        setype: container_file_t
+        mode: '0777'
+
+    - name: Create Caddyfile
+      ansible.builtin.template:
+        src: Caddyfile
+        dest: /opt/hedgedoc/caddy/Caddyfile
+        owner: root
+        group: root
+        mode: '0644'
+        setype: container_file_t
+      notify: Reload caddy
+
+    - name: Create docker compose files
+      ansible.builtin.template:
+        src: docker-compose.yml
+        dest: /opt/hedgedoc/docker-compose.yml
+        owner: root
+        group: root
+        mode: '0600'
+      notify: Restart docker compose
+
+    - name: Start hedgedoc
+      community.docker.docker_compose_v2:
+        project_src: /opt/hedgedoc
+      register: start_hedgedoc
+
+  handlers:
+
+    - name: Restart docker compose
+      community.docker.docker_compose_v2:
+        project_src: /opt/hedgedoc
+        recreate: always
+      when: not start_hedgedoc.changed
+
+    - name: Reload caddy
+      community.docker.docker_compose_v2_exec:
+        project_src: /opt/hedgedoc
+        service: caddy
+        command: caddy reload
+        chdir: /etc/caddy

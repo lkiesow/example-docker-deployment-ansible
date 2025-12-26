@@ -1,0 +1,18 @@
+---
+roles:
+  - name: lkiesow.verify_galaxy_versions
+    version: 1.1.1
+  - name: lkiesow.dnf_autoupdate
+    version: 2.0.1
+  - name: elan.docker_install
+    version: 0.1.0
+  - src: https://github.com/virtUOS/user_setup.git
+    scm: git
+    version: 1.0.0
+  - src: https://github.com/UOS-RZ/secure_sshd.git
+    scm: git
+    version: 1.1.0
+
+collections:
+  - community.general
+  - community.docker

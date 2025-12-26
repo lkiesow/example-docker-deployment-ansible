@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+
+gopass show -o -f example/hedgedoc/ansible-vault 2>/dev/null ||
+  (read -r -s -p "Vault Password: " pw && echo $pw)

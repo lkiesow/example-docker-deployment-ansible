@@ -1,0 +1,33 @@
+---
+stages:
+  - linting
+
+variables:
+  PY_COLORS: "1"
+  ANSIBLE_FORCE_COLOR: "1"
+  ANSIBLE_CONFIG: "~/ansible.cfg"
+  ANSIBLE_LOG_PATH: "./.ansible-logs"
+  ANSIBLE_HOST_KEY_CHECKING: "False"
+
+linting:
+  image: python:3
+  stage: linting
+  before_script:
+    - python --version
+    - pip3 install -r .dev_requirements.txt
+    ## insert ci-token into role path so that the gitlab runner can install roles as well
+    - sed -i "s#git@\(.*uni-osnabrueck.de\):#https://gitlab-ci-token:$CI_JOB_TOKEN@\1/#g" requirements.yml
+    - cat requirements.yml
+    - cp ansible.cfg ~/ansible.cfg
+    - ansible-galaxy install -r requirements.yml --force
+  script:
+    - yamllint *.yml
+    - ansible-lint .
+
+caddy-fmt:
+  image: caddy:latest
+  stage: linting
+  before_script:
+    - sed 's/{{[^}]*}}/example/g' templates/Caddyfile > Caddyfile
+  script:
+    - caddy fmt --diff Caddyfile

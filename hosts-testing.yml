@@ -1,0 +1,5 @@
+---
+testing:
+  hosts:
+    hedgedoc-test.example.com:
+      configure_for_selinux: true

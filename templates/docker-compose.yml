@@ -1,0 +1,63 @@
+services:
+
+  database:
+    image: postgres:13.16-alpine
+    environment:
+      - POSTGRES_USER=hedgedoc
+      - POSTGRES_PASSWORD={{ postgres_password }}
+      - POSTGRES_DB=hedgedoc
+    volumes:
+      - database:/var/lib/postgresql/data
+    restart: always
+
+  app:
+    image: quay.io/hedgedoc/hedgedoc:{{ hedgedoc_version }}
+    environment:
+      - CMD_DB_URL=postgres://hedgedoc:{{ postgres_password }}@database:5432/hedgedoc
+      - CMD_DOMAIN={{ inventory_hostname }}
+      - CMD_URL_ADDPORT=false
+      - CMD_ALLOW_ANONYMOUS=false
+      - CMD_ALLOW_ANONYMOUS_EDITS=true
+      - CMD_ALLOW_FREEURL=true
+      - CMD_REQUIRE_FREEURL_AUTHENTICATION=true
+      - CMD_PROTOCOL_USESSL=true
+      - CMD_DEFAULT_PERMISSION=private
+      # no local users
+      - CMD_EMAIL=false
+      # ldap login
+      - CMD_LDAP_URL={{ ldap.url }}
+      - CMD_LDAP_SEARCHBASE={{ ldap.searchbase }}
+      - CMD_LDAP_SEARCHFILTER={{ ldap.searchfilter }}
+      - CMD_LDAP_USERIDFIELD={{ ldap.useridfield }}
+      - CMD_LDAP_PROVIDERNAME={{ ldap.providername }}
+      # Allow others to red uploads; Maybe we can serve them through Nginx directly
+      - UPLOADS_MODE=0755
+      # Other
+      - CMD_SESSION_SECRET={{ session_secret }}
+    volumes:
+      - /srv/uploads:/hedgedoc/public/uploads
+    ports:
+      - "127.0.0.1:3000:3000"
+    restart: always
+    depends_on:
+      - database
+
+  caddy:
+    image: docker.io/library/caddy:{{caddy_version}}
+    container_name: caddy
+    restart: always
+    volumes:
+      - /opt/hedgedoc/caddy:/etc/caddy  # Caddy configuration
+      - caddy_data:/data  # Caddy data (e.g. certificates)
+      - caddy_config:/config
+    cap_add:
+      - NET_ADMIN
+    ports:
+      - "80:80"        # HTTP
+      - "443:443"      # HTTPS
+      - "443:443/udp"  # HTTPS/3
+
+volumes:
+  database:
+  caddy_data:
+  caddy_config:

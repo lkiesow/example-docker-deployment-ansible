@@ -1,0 +1,20 @@
+# redirect to main domain (forward .uos to .uni-osnabrueck)
+{{ inventory_hostname_short }}.example2.com {
+	redir https://{{ inventory_hostname }}{uri}
+}
+
+{{ inventory_hostname }} {
+	# metrics for prometheus
+	handle /metrics {
+		basic_auth {
+			{{ metrics.user }} {{ metrics.password | password_hash('bcrypt', salt=metrics.salt) }}
+		}
+		reverse_proxy app:{{ hedgedoc_port }}
+	}
+
+	# direct to HedgeDoc
+	request_body {
+		max_size 50MB
+	}
+	reverse_proxy app:{{ hedgedoc_port }}
+}

@@ -1,0 +1,19 @@
+---
+hedgedoc_version: '1.10.2'
+hedgedoc_port: 3000
+caddy_version: '2.10.0'
+postgres_password: '{{ vault_postgres_password }}'
+session_secret: '{{ vault_session_secret }}'
+ldap:
+  url: ldaps://ldap.example.com
+  searchbase: ou=people,dc=example,dc=com
+  searchfilter: '{{ "(uid={{username}})" }}'
+  useridfield: uid
+  providername: Test
+metrics:
+  user: '{{ vault_metrics_user }}'
+  password: '{{ vault_metrics_password }}'
+  salt: '{{ vault_metrics_salt }}'
+user_setup_admins:
+  - name: example
+    key: 'https://example.com/digitale-dienste/ssh-keys/-/raw/main/someone.pub'
